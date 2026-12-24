@@ -23,6 +23,7 @@
 .row .body { flex: 1; min-width: 0; }
 .row .name { font-family: var(--font-main); font-size: 1.08rem; line-height: 1.5; }
 .row .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.5rem; margin-top: 0.2rem; font-size: 0.82rem; }
+.row .note { margin-top: 0.25rem; font-size: 0.82rem; line-height: 1.5; color: var(--color-on-surface-variant); }
 .row > .btn { flex-shrink: 0; margin-top: 0.1rem; }
 
 .link {

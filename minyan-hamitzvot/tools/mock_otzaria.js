@@ -1,10 +1,16 @@
 // מדמה את גשר אוצריא לבדיקות בדפדפן (tools/harness.html). לא נארז בתוסף.
-// תוכן העניינים נלקח מ-tools/fixtures/tocs.json; קריאות הפתיחה נרשמות ב-window.__opened.
+// תוכן העניינים נלקח מ-tools/fixtures/ (tocs.json, mishneh_torah.json); קריאות הפתיחה נרשמות ב-window.__opened.
 (function () {
-  const xhr = new XMLHttpRequest();
-  xhr.open('GET', 'fixtures/tocs.json', false);
-  xhr.send();
-  const tocs = xhr.status === 200 ? JSON.parse(xhr.responseText) : {};
+  const fixture = (name) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('GET', `fixtures/${name}`, false);
+    xhr.send();
+    return xhr.status === 200 ? JSON.parse(xhr.responseText) : {};
+  };
+  const tocs = fixture('tocs.json');
+  for (const [title, n] of Object.entries(fixture('mishneh_torah.json'))) {
+    tocs[title] = Array.from({ length: n }, (_, i) => ({ text: `פרק ${window.Core.hebNum(i + 1)}`, index: i + 1, level: 2, children: [] }));
+  }
   const norm = (s) => String(s || '').replace(/["״'׳]/g, '');
   const ok = (data) => ({ success: true, data });
   window.__opened = [];

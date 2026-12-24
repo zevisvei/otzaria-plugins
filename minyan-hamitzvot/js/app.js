@@ -7,7 +7,7 @@
   const I = C.buildIndex(window.MITZVOT_DATA);
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.0';
 
   const state = {
     view: 'moneh', moneh: 'rambam', query: '', filters: {},
@@ -42,15 +42,18 @@
     const verse = C.verseText(I.books, e.src);
     const tags = C.entryTags(e).map((t) => `<span class="tag">${esc(t)}</span>`).join('');
     const target = C.openTarget(I, e);
+    const mt = C.mishnehTorahTarget(I, e.mid);
     return `<div class="row" id="r-${e.moneh}-${e.mid}">
       <span class="num">${esc(C.entryLabel(e))}</span>
       <div class="body">
         <div class="name">${esc(e.title)}</div>
         <div class="meta">
           ${verse ? `<button class="link" data-act="verse" data-moneh="${e.moneh}" data-mid="${e.mid}" title="פתיחת הפסוק">${esc(verse)}</button>` : ''}
+          ${mt ? `<button class="link" data-act="mt" data-mid="${e.mid}" title="פתיחה במשנה תורה">${esc(mt.label)}</button>` : ''}
           ${tags}
           ${opts.who === false ? '' : whoBadges(e.mid, e.moneh)}
         </div>
+        ${e.note ? `<div class="note">${esc(e.note)}</div>` : ''}
       </div>
       ${target ? `<button class="btn" data-act="open" data-moneh="${e.moneh}" data-mid="${e.mid}" title="${esc(target.label)}">עיין במקומו</button>` : ''}
     </div>`;
@@ -218,11 +221,13 @@
     if (!t) return;
     await O.openAt(t, {
       flatten: C.flattenToc,
-      locate: (flat) => {
-        const h = flat.find((x) => { const p = C.parseNumbered(x.text); return p && p.prefix === 'פרק' && p.num === t.chapter; });
-        return h ? h.index : null;
-      },
+      locate: (flat) => C.findChapter(flat, t.chapter),
     });
+  }
+
+  async function openMishnehTorah(mid) {
+    const t = C.mishnehTorahTarget(I, mid);
+    if (t) await O.openAt(t, { flatten: C.flattenToc, locate: (flat) => C.findChapter(flat, t.chapter) });
   }
 
   let qTimer = null;
@@ -236,6 +241,7 @@
       else if (act === 'goto') gotoEntry(b.dataset.moneh, b.dataset.mid);
       else if (act === 'open') openEntry(b.dataset.moneh, b.dataset.mid);
       else if (act === 'verse') openVerse(b.dataset.moneh, b.dataset.mid);
+      else if (act === 'mt') openMishnehTorah(b.dataset.mid);
       else if (act === 'allFilter') { state.allFilter = b.dataset.key; render(); persist(); }
       else if (act === 'toggleBoth') { state.showBoth = !state.showBoth; render(); }
       else if (act === 'swap') { [state.cmpA, state.cmpB] = [state.cmpB, state.cmpA]; render(); persist(); }

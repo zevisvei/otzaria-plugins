@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """בונה את js/data.js ממסד הנתונים של repwolfe/613 (רישיון MIT).
 
+המסד נלקח מהענף המתוקן (https://github.com/repwolfe/613/pull/53).
+tools/rambam_extra.json מוסיף לכל מצוה ברמב"ם: [מין, מספר בספר המצוות, הלכות במשנה תורה, פרק,
+מספרה בספר המצות הקצר של החפץ חיים או 0].
+
 שימוש:
     python3 tools/build_data.py [path/to/db.db]
 
@@ -14,8 +18,11 @@ import tempfile
 import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-COMMIT = 'f8a4aa851a1946eafb7e53ba8252189ff6e4db51'
-DB_URL = f'https://raw.githubusercontent.com/repwolfe/613/{COMMIT}/db/db.db'
+COMMIT = '3562d8dd2f0dbfe3401fd7c33766f2cfeaf2faf2'
+DB_URL = f'https://raw.githubusercontent.com/zevisvei/613/{COMMIT}/db/db.db'
+
+# במאגר עשה י"ז וי"ח לפי סדר המניין שבספר המדע; התוסף פותח את ספר המצוות, ושם סדרן הפוך
+SEFER_HAMITZVOT_ORDER = {('A', 17): 18, ('A', 18): 17}
 
 # ספר החינוך מסודר לפי הפרשיות: גבולות כל חומש במניין המהדורות המאוחרות
 CHINUCH_BOOKS = [(1, 3, 0), (4, 114, 1), (115, 361, 2), (362, 413, 3), (414, 613, 4)]
@@ -39,8 +46,16 @@ def main():
                c.execute('SELECT _id, mitzvahName, asehOrLoSaseh FROM mitzvos ORDER BY _id')]
     rambam_src = {mid: s for mid, s in c.execute('SELECT mitzvahId, source FROM rambam')}
 
-    rambam = [[mid, num, src(s), t, p] for mid, num, s, t, p in c.execute(
-        'SELECT mitzvahId, mitzvahNumber, source, type, punishmentId FROM rambam ORDER BY _id')]
+    with open(os.path.join(ROOT, 'tools', 'rambam_extra.json'), encoding='utf-8') as f:
+        extra = {(kind, num): rest for kind, num, *rest in json.load(f)}
+    kinds = {mid: kind for mid, _, kind in mitzvot}
+    rambam = []
+    for mid, num, s, t, p, note in c.execute(
+            'SELECT mitzvahId, mitzvahNumber, source, type, punishmentId, hebrewNote '
+            'FROM rambam LEFT JOIN rambamNotes USING (_id) ORDER BY rambam._id'):
+        num = SEFER_HAMITZVOT_ORDER.get((kinds[mid], num), num)
+        rambam.append([mid, num, src(s), t, p, note or '', *extra[(kinds[mid], num)]])
+    rambam.sort(key=lambda r: (kinds[r[0]], r[1]))
 
     # מניין הרמב"ן רציף (1–620); הלאוין מתחילים אחרי 248 העשין
     ramban = []
@@ -50,13 +65,15 @@ def main():
         ramban.append([mid, n, shichcha, src(s if s is not None else rambam_src.get(mid))])
 
     chinuch_src = {n: s for n, s in c.execute('SELECT mitzvahNumber, source FROM chinuchSources')}
+    chinuch_notes = {n: note for n, note in c.execute('SELECT mitzvahNumber, hebrewNote FROM chinuchNotes')}
     chinuch = []
     for old, mid, num, title, where, when, pun in c.execute(
             'SELECT oldMitzvahNumber, mitzvahId, mitzvahNumber, mitzvahTitle, whereApplies, whenApplies, punishment '
             'FROM chinuch ORDER BY mitzvahNumber'):
         book = next(b for lo, hi, b in CHINUCH_BOOKS if lo <= num <= hi)
         s = chinuch_src.get(old, rambam_src.get(mid))
-        chinuch.append([mid, num, (title or '').strip(), where, when, pun, src(s), book])
+        chinuch.append([mid, num, (title or '').strip(), where, when, pun, src(s), book,
+                        chinuch_notes.get(old) or ''])
 
     semag = [[mid, num, (title or '').strip(), src(s if s is not None else rambam_src.get(mid))]
              for mid, num, title, s in c.execute(

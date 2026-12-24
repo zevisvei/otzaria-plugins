@@ -102,5 +102,49 @@ test('פסוק', () => {
   assert.strictEqual(C.verseText(I.books, e.src), 'שמות כ׳, ב׳');
 });
 
+test('כל מצוה ברמב"ם נמצאת במקומה במשנה תורה', () => {
+  // fixtures/mishneh_torah.json: שמות הספרים כבאוצריא, ומספר הפרקים שבכל אחד
+  const books = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'mishneh_torah.json'), 'utf8'));
+  for (const e of I.lists.rambam) {
+    const t = C.mishnehTorahTarget(I, e.mid);
+    assert.ok(books[t.title], t.title);
+    const f = Array.from({ length: books[t.title] }, (_, i) => ({ text: `פרק ${C.hebNum(i + 1)}`, index: i, depth: 2 }));
+    assert.strictEqual(C.findChapter(f, t.chapter), t.chapter - 1, `${C.entryLabel(e)}: ${t.label}`);
+  }
+  const onlyRamban = I.lists.ramban.find((e) => e.shichcha);
+  assert.strictEqual(C.mishnehTorahTarget(I, onlyRamban.mid), null);
+});
+
+const rambam = (kind, num) => I.lists.rambam.find((e) => e.kind === kind && e.num === num);
+const nameOf = (e) => I.mitzvot.get(e.mid).name;
+const chinuch = (num) => I.lists.chinuch.find((e) => e.num === num);
+
+test('תיקוני הנתונים', () => {
+  assert.ok(nameOf(rambam('A', 17)).includes('מלך'), nameOf(rambam('A', 17)));
+  assert.ok(nameOf(rambam('A', 18)).includes('כל אחד מישראל'), nameOf(rambam('A', 18)));
+  // לאו שאין בו מעשה אין לוקין עליו; הלאוין שברשימת סנהדרין יט — לוקין
+  for (const n of [257, 273, 301]) assert.strictEqual(rambam('L', n).punish, 'N', `ל"ת ${n}`);
+  for (const n of [78, 358]) assert.strictEqual(rambam('L', n).punish, 'M', `ל"ת ${n}`);
+  assert.ok(rambam('L', 358).note);
+  // חלה: הרמב"ם מ„ראשית עריסותיכם”, והרמב"ן מ„מראשית עריסותיכם תתנו”
+  assert.strictEqual(C.verseText(I.books, rambam('A', 133).src), 'במדבר ט״ו, כ׳');
+  assert.strictEqual(C.verseText(I.books, I.lists.ramban.find((e) => e.mid === 641).src), 'במדבר ט״ו, כ״א');
+  // חלה — בזמן שישראל על אדמתם; ספירת היובל — בזמן שהיובל נוהג
+  assert.strictEqual(chinuch(385).when, 4);
+  assert.strictEqual(chinuch(330).when, 3);
+  assert.ok(C.entryTags(chinuch(385)).includes('נוהגת בזמן שישראל על אדמתם'));
+  assert.ok(I.lists.rambam.every((e) => e.src));
+});
+
+test('ספר המצות הקצר', () => {
+  const count = (kind) => new Set(I.lists.rambam.filter((e) => e.ketzar && e.kind === kind).map((e) => e.ketzar)).size;
+  // 77 עשין ו-194 לאוין; לאו קי"ט כולל שתי מצוות ברמב"ם (בת הבן ובת הבת)
+  assert.strictEqual(count('A'), 77);
+  assert.strictEqual(count('L'), 194);
+  assert.strictEqual(I.lists.rambam.filter((e) => e.ketzar).length, 272);
+  assert.strictEqual(rambam('A', 1).ketzar, 1);
+  assert.strictEqual(rambam('A', 188).ketzar, 77);
+});
+
 if (failed) { console.log(`\n${failed} בדיקות נכשלו`); process.exit(1); }
 console.log('\nכל הבדיקות עברו');

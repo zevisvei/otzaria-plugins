@@ -75,7 +75,7 @@
   const PUNISH_RAMBAM = { N: '', K: 'כרת', B: 'מיתה בידי שמים', S: 'סקילה', F: 'שריפה', C: 'חנק', H: 'הרג', M: 'מלקות' };
   const TYPE_RAMBAM = { D: 'שבלב', P: 'שבמעשה', M: 'שבמידות', R: 'שבדיבור' };
   const WHERE_CHINUCH = ['בכל מקום', 'בארץ ישראל', 'בירושלים', 'במקדש'];
-  const WHEN_CHINUCH = ['בכל זמן', 'בזמן שיש סמיכה', 'בזמן הבית', 'בזמן שהיובל נוהג'];
+  const WHEN_CHINUCH = ['בכל זמן', 'בזמן שיש סמיכה', 'בזמן הבית', 'בזמן שהיובל נוהג', 'בזמן שישראל על אדמתם'];
   const PUNISH_CHINUCH = ['', 'מלקות', 'כרת', 'סקילה', 'הרג', 'חנק', 'מיתה בידי שמים', 'שריפה'];
   const BAHAG_GROUPS = [
     'אלו הן הנסקלין', 'אלו הן הנשרפין', 'אלו הן הנהרגין', 'אלו הן הנחנקין', 'אלו שבכרת',
@@ -110,12 +110,14 @@
       (m.by[key] = m.by[key] || []).push(e);
     };
     lists.rambam = [];
-    for (const [mid, num, src, type, pun] of D.rambam) add('rambam', { moneh: 'rambam', mid, num, src, type, punish: pun });
+    for (const [mid, num, src, type, pun, note, mtBook, mtChapter, ketzar] of D.rambam) {
+      add('rambam', { moneh: 'rambam', mid, num, src, type, punish: pun, note, mt: { book: mtBook, chapter: mtChapter }, ketzar });
+    }
     lists.ramban = [];
     for (const [mid, num, shichcha, src] of D.ramban) add('ramban', { moneh: 'ramban', mid, num, shichcha, src });
     lists.chinuch = [];
-    for (const [mid, num, title, where, when, pun, src, book] of D.chinuch) {
-      add('chinuch', { moneh: 'chinuch', mid, num, title, where, when, punish: pun, src, book });
+    for (const [mid, num, title, where, when, pun, src, book, note] of D.chinuch) {
+      add('chinuch', { moneh: 'chinuch', mid, num, title, where, when, punish: pun, src, book, note });
     }
     lists.semag = [];
     for (const [mid, num, title, src] of D.semag) add('semag', { moneh: 'semag', mid, num, title, src });
@@ -165,6 +167,7 @@
     if (e.moneh === 'rambam') {
       if (TYPE_RAMBAM[e.type] && e.type !== 'P') tags.push(`מצוה ${TYPE_RAMBAM[e.type]}`);
       if (PUNISH_RAMBAM[e.punish]) tags.push(PUNISH_RAMBAM[e.punish]);
+      if (e.ketzar) tags.push(`בזמן הזה: ספר המצות הקצר, ${e.kind === 'A' ? 'עשה' : 'ל״ת'} ${hebNumG(e.ketzar)}`);
     } else if (e.moneh === 'chinuch') {
       if (e.where > 0 && WHERE_CHINUCH[e.where]) tags.push(`נוהגת ${WHERE_CHINUCH[e.where]}`);
       if (e.when > 0 && WHEN_CHINUCH[e.when]) tags.push(`נוהגת ${WHEN_CHINUCH[e.when]}`);
@@ -184,6 +187,7 @@
         test: (e, v) => (v === 'D' ? 'SFCH'.includes(e.punish) : e.punish === v) },
         { id: 'type', label: 'עניינה', options: Object.entries(TYPE_RAMBAM).map(([value, l]) => ({ value, label: `מצוה ${l}` })),
           test: (e, v) => e.type === v },
+        { id: 'ketzar', label: 'נוהגת', options: [{ value: 'y', label: 'בזמן הזה, כמניין החפץ חיים' }], test: (e) => !!e.ketzar },
       ];
     }
     if (key === 'chinuch') {
@@ -282,6 +286,20 @@
     return norm(s).split(' ').slice(0, n).join(' ');
   }
 
+  /** מקום המצוה במשנה תורה, לפי הרמב"ם. null אם הרמב"ם לא מנאה. */
+  function mishnehTorahTarget(index, mid) {
+    const m = index.mitzvot.get(Number(mid));
+    const r = m && m.by.rambam && m.by.rambam[0];
+    if (!r) return null;
+    return { title: `משנה תורה, ${r.mt.book}`, hints: ['משנה תורה'], chapter: r.mt.chapter, label: `${r.mt.book} פרק ${hebNumG(r.mt.chapter)}` };
+  }
+
+  /** שורת "פרק ה" בתוכן העניינים השטוח, או null. */
+  function findChapter(flat, chapter) {
+    const h = flat.find((x) => { const p = parseNumbered(x.text); return p && p.prefix === 'פרק' && p.num === chapter; });
+    return h ? h.index : null;
+  }
+
   /** פסוק בתורה: {title, ref} ל-reader.openBookAtRef. */
   function verseTarget(books, src) {
     if (!src) return null;
@@ -328,6 +346,6 @@
     hebNum, hebNumG, hebValue, norm, parseNumbered,
     MONIM, MONEH, BAHAG_GROUPS, buildIndex, groupsOf, entryLabel, entryTags, filtersOf, kindName,
     verseText, whoCounts, compare, allMitzvot, matches,
-    openTarget, verseTarget, flattenToc, findInToc,
+    openTarget, verseTarget, mishnehTorahTarget, findChapter, flattenToc, findInToc,
   };
 });

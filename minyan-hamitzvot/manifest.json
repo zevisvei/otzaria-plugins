@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "com.community.minyan-hamitzvot",
   "name": "מניין המצוות",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "sdkVersion": "1.x",
   "description": "תרי״ג מצוות כמניין בה״ג, הרמב״ם, הרמב״ן, הסמ״ג וספר החינוך: כל מונה לפי סדרו, במה נחלקו, ומי מנה כל מצוה — ועיון במקומה ובפסוק.",
   "author": "zevisvei",
