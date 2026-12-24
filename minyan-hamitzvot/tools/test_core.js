@@ -86,6 +86,31 @@ test('השיטות הנוספות', () => {
   assert.strictEqual(r.onlyA.length + r.both.length, 464);
 });
 
+test('חרדים והאזהרות', () => {
+  const sizes = (k) => C.groupsOf(I, k).map((g) => g.items.length);
+  assert.deepStrictEqual(sizes('albargeloni'), [137, 70, 64, 203]);
+  assert.deepStrictEqual(sizes('eliyahu'), [155, 55, 68, 253]);
+  assert.strictEqual(I.lists.charedim.length, 354);
+  // הספרים הנוספים אינם משנים את המוסכם על שבעת המניינים השלמים
+  assert.strictEqual(C.FULL_MONIM.length, 7);
+  assert.strictEqual(C.allMitzvot(I, 'agreed').length, 308);
+  for (const k of ['albargeloni', 'eliyahu', 'charedim']) {
+    assert.ok(C.MONEH[k].partial, k);
+    const seen = new Set();
+    for (const e of I.lists[k]) {
+      assert.ok(e.quote && e.title && e.num > 0, `${k} ${e.num}`);
+      if (k === 'charedim') continue;
+      for (const id of e.mids) {
+        assert.ok(!seen.has(`${e.group}:${id}`), `${k} ${e.num}: ${id} כפול`);
+        seen.add(`${e.group}:${id}`);
+      }
+    }
+  }
+  assert.strictEqual(C.openTarget(I, I.lists.eliyahu[0]), null);
+  const land = I.lists.charedim[I.lists.charedim.length - 1];
+  assert.strictEqual(C.openTarget(I, land).label, 'ספר חרדים, מצוות התלויות בארץ ישראל פרק ב׳');
+});
+
 test('מקורות הסמ"ג והחינוך כלשונם', () => {
   const v = (e) => C.verseText(I.books, e.src);
   const semag = (kind, num) => I.lists.semag.find((e) => e.kind === kind && e.num === num);
@@ -104,7 +129,7 @@ test('חיפוש', () => {
   assert.ok(!C.matches('תפילין', 'מצות קריאת שמע'));
 });
 
-// sefaria_tocs.json: ארבעת הספרים שכותרותיהם לא נמצאו ב-otzaria-library; משוער לפי מבנה הספר בספריא
+// sefaria_tocs.json: חמשת הספרים שכותרותיהם לא נמצאו ב-otzaria-library; משוער לפי מבנה הספר בספריא
 const fixture = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', n), 'utf8'));
 const tocs = Object.assign(fixture('tocs.json'), fixture('sefaria_tocs.json'));
 const flat = Object.fromEntries(Object.entries(tocs).map(([k, v]) => [C.norm(k), C.flattenToc(v)]));
@@ -114,7 +139,7 @@ test('כל מצוה נמצאת במקומה בספר המונה', () => {
   for (const k of Object.keys(I.lists)) {
     for (const e of I.lists[k]) {
       const t = C.openTarget(I, e);
-      if (!t) { if (k !== 'ramban') missing.push(`${k} ${e.num}: אין יעד`); continue; }
+      if (!t) { if (!['ramban', 'albargeloni', 'eliyahu'].includes(k)) missing.push(`${k} ${e.num}: אין יעד`); continue; }
       const f = flat[C.norm(t.title)];
       assert.ok(f, `אין תוכן עניינים ל-${t.title}`);
       if (C.findInToc(f, t) == null) missing.push(`${k} ${C.entryLabel(e)} ← ${t.label}`);

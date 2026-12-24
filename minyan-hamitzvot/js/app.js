@@ -7,7 +7,7 @@
   const I = C.buildIndex(window.MITZVOT_DATA);
   const $ = (sel) => document.querySelector(sel);
   const main = $('#main');
-  const VERSION = '1.2.0';
+  const VERSION = '1.3.0';
 
   const state = {
     view: 'moneh', moneh: 'rambam', query: '', filters: {},
@@ -61,7 +61,7 @@
           ${opts.who === false ? '' : whoBadges(e.mids, e.moneh)}
         </div>
         ${e.quote ? `<div class="note">לשונו: „${esc(e.quote)}”</div>` : ''}
-        ${includes ? `<div class="note">כולל: ${esc(includes)}</div>` : ''}
+        ${includes && includes !== e.title ? `<div class="note">כולל: ${esc(includes)}</div>` : ''}
         ${e.note ? `<div class="note">${esc(e.note)}</div>` : ''}
       </div>
       ${target ? `<button class="btn" data-act="open" data-moneh="${e.moneh}" data-idx="${e.idx}" title="${esc(target.label)}">עיין במקומו</button>` : ''}
@@ -133,7 +133,7 @@
       body = `
         <p class="intro">${esc(a.name)} ו${esc(b.name)} מודים ב-${r.both.length} מצוות. ${esc(a.name)} מנה ${r.onlyA.length} שלא מנה ${esc(b.name)}, ו${esc(b.name)} מנה ${r.onlyB.length} שלא מנה ${esc(a.name)}.${r.bothB.length !== r.both.length
           ? ` המשותפות נמנו לפי ${esc(a.name)}; אצל ${esc(b.name)} הן ${r.bothB.length}, כי החלוקה למצוות שונה.` : ''}</p>
-        ${[a, b].filter((m) => m.partial).map((m) => `<p class="intro small">${esc(m.full)} אינו מניין שלם של תרי״ג; מה שלא הובא בו אינו בהכרח מחלוקת.</p>`).join('')}
+        ${[a, b].filter((m) => m.partial).map((m) => `<p class="intro small">${esc(m.full)}: ${m.allusive ? 'הפייטן רומז למצוות במליצה, והשיוך חלקי; מה שלא זוהה בהן אינו בהכרח מחלוקת.' : 'אינו מניין שלם של תרי״ג; מה שלא הובא בו אינו בהכרח מחלוקת.'}</p>`).join('')}
         ${col(`מנאן ${a.name} ולא ${b.name}`, onlyA, 'only')}
         ${col(`מנאן ${b.name} ולא ${a.name}`, onlyB, 'only')}
         <section class="group">
@@ -161,7 +161,7 @@
       .filter((m) => C.matches(state.query, m.name, ...Object.values(m.by).flat().map((e) => e.title)));
     const shown = list.slice(0, 400);
     main.innerHTML = `<div class="page">
-      <p class="intro">כל המצוות שנמנו באחד המניינים לפחות. כנגד כל מצוה מסומנים המונים שמנאוה; לחיצה על שם המונה מביאה למקומה במניינו. המחלוקת וההסכמה נבחנות בין המניינים השלמים; סמ״ק ויראים מסומנים בלבד.</p>
+      <p class="intro">כל המצוות שנמנו באחד המניינים לפחות. כנגד כל מצוה מסומנים המונים שמנאוה; לחיצה על שם המונה מביאה למקומה במניינו. המחלוקת וההסכמה נבחנות בין המניינים השלמים; סמ״ק, יראים, חרדים ואזהרות ר״י אלברג׳לוני ור׳ אליהו הזקן מסומנים בלבד.</p>
       <div class="toolbar">
         <div class="chips">${FILTERS.map(([k, l]) =>
           `<button class="chip" data-act="allFilter" data-key="${k}" aria-pressed="${k === state.allFilter}">${esc(l)}</button>`).join('')}</div>

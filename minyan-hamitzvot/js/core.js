@@ -101,6 +101,12 @@
       about: 'הסמ״ק הביא רק מצוות הנוהגות בזמן הזה, ובהן גם מצוות מדברי סופרים, וחילקן לשבעת ימי השבוע. אין זה מניין של תרי״ג; על כן מה שלא הביא אינו מחלוקת.' },
     { key: 'yereim', name: 'יראים', full: 'ספר יראים לרבנו אליעזר ממיץ', partial: true,
       about: 'ספר יראים סידר את המצוות בשבעה עמודים, ולעיתים כלל כמה מצוות בסימן אחד. בספרו תס״ד סימנים, ולא תרי״ג; על כן מה שלא הביא אינו בהכרח מחלוקת.' },
+    { key: 'albargeloni', name: 'ר״י אלברג׳לוני', full: 'אזהרות רבי יצחק בן ראובן אלברג׳לוני', partial: true, allusive: true,
+      about: 'רבי יצחק בן ראובן אלברג׳לוני כלל את המצוות באזהרותיו „אי זה מקום בינה”, כחלוקת בה״ג: עשין, פרשיות, עונשים ולאוין. הפייטן רומז למצוות במליצה ואינו מונה אותן אחת אחת; השיוך נעשה לפי העניין, ומה שלא זוהה כאן אינו ראיה שלא מנאו. הפסוק הוא מקור המצוה בשאר המניינים.' },
+    { key: 'eliyahu', name: 'ר׳ אליהו הזקן', full: 'אזהרות רבי אליהו הזקן', partial: true, allusive: true,
+      about: 'רבי אליהו הזקן כלל את תרי״ג המצוות באזהרותיו „אמת יהגה חכי”, כחלוקת בה״ג: עשין, פרשיות, עונשים ולאוין. הפייטן רומז למצוות במליצה ואינו מונה אותן אחת אחת; השיוך נעשה לפי העניין, ומה שלא זוהה כאן אינו ראיה שלא מנאו. הפסוק הוא מקור המצוה בשאר המניינים.' },
+    { key: 'charedim', name: 'חרדים', full: 'ספר חרדים לרבי אלעזר אזכרי', partial: true,
+      about: 'רבי אלעזר אזכרי הביא בספר חרדים מצוות הנוהגות בזמן הזה, וסידרן לפי אברי האדם שבהם הן נעשות, ולבסוף המצוות התלויות בארץ. כאן מצוות התורה שבו, בלא ענפי המצוות ובלא מצוות מדברי קבלה ומדברי סופרים. אין זה מניין של תרי״ג; על כן מה שלא הביא אינו מחלוקת.' },
   ];
   /** מונים שמניינם שלם; רק ביניהם נבחנת מחלוקת. */
   const FULL_MONIM = MONIM.filter((m) => !m.partial);
@@ -112,6 +118,24 @@
     yereim: ['עמוד א — עריות', 'עמוד ב — אכילות', 'עמוד ג — איסורי הנאה', 'עמוד ד — איסורי ממון',
       'עמוד ה — איסורים שאדם עושה בהם רע לשמים ולבריות', 'עמוד ו — איסורים שאדם נעשה בהם רע לשמים',
       'עמוד ז — איסורים שאינו נעשה בהם רע לבריות'],
+    albargeloni: ['מצוות עשה', 'פרשיות', 'עונשים', 'מצוות לא תעשה'],
+    eliyahu: ['מצוות עשה', 'פרשיות', 'עונשים', 'מצוות לא תעשה'],
+    // סדר השערים שבספר; שער שאין בו מצוה מן התורה (חוטם) אינו מוצג
+    charedim: ['עשה — בלב', 'עשה — בעינים', 'עשה — באוזן', 'עשה — בפה ובקנה', 'עשה — בפה ובקנה, ובזמן', 'עשה — בוושט', 'עשה — בחוטם',
+      'עשה — בידים ובכל הגוף', 'עשה — בידים ובכל הגוף, ובזמן', 'עשה — ברגלים', 'עשה — ברגלים ובכל הגוף, ובזמן', 'עשה — בראש הגויה',
+      'לא תעשה — בלב', 'לא תעשה — בעינים', 'לא תעשה — באזנים', 'לא תעשה — בפה ובקנה', 'לא תעשה — בפה ובקנה, ובזמן',
+      'לא תעשה — בוושט', 'לא תעשה — בוושט, ובזמן', 'לא תעשה — בחוטם', 'לא תעשה — בידים', 'לא תעשה — בידים, ובזמן',
+      'לא תעשה — ברגלים', 'לא תעשה — בראש הגויה', 'עשה — התלויות בארץ ישראל', 'לא תעשה — התלויות בארץ ישראל'],
+  };
+  /** מקומו של כל שער בספר חרדים: [חלק, פרק]. */
+  const CHAREDIM_PLACE = [1, 2, 3, 4, 4, 4, 4, 5, 5, 6, 6, 7].map((c) => ['מצוות עשה', c])
+    .concat([1, 2, 3, 4, 4, 4, 4, 4, 5, 6, 6, 7].map((c) => ['מצוות לא תעשה', c]), [1, 2].map((c) => ['מצוות התלויות בארץ ישראל', c]));
+  /** מין המצוה לפי הקבוצה שבספר המונה; null — לפי המצוה עצמה. */
+  const groupKind = (key, group) => {
+    if (key === 'rasag' || key === 'rakia') return group < 2 ? 'AL'[group] : null;
+    if (key === 'albargeloni' || key === 'eliyahu') return { 0: 'A', 3: 'L' }[group] || null;
+    if (key === 'charedim') return GROUPS.charedim[group].startsWith('עשה') ? 'A' : 'L';
+    return null;
   };
   const MONEH = Object.fromEntries(MONIM.map((m) => [m.key, m]));
 
@@ -146,9 +170,7 @@
     for (const key of Object.keys(GROUPS)) {
       lists[key] = [];
       for (const [mids, num, group, title, src, quote] of D[key] || []) {
-        // בעשין ובלאוין — לפי המונה; בשאר הקבוצות — לפי המצוה
-        const kind = (key === 'rasag' || key === 'rakia') && group < 2 ? 'AL'[group] : null;
-        add(key, { moneh: key, mid: mids[0], mids, num, group, title, src, quote, kind });
+        add(key, { moneh: key, mid: mids[0], mids, num, group, title, src, quote, kind: groupKind(key, group) });
       }
     }
     // הסמ"ג פותח בלאוין
@@ -181,7 +203,8 @@
   /** כינוי המצוה אצל המונה: "עשה ג", "מצוה תיח", "ל״ת שסה". */
   function entryLabel(e) {
     if (e.moneh === 'chinuch' || e.moneh === 'smak') return `מצוה ${hebNumG(e.num)}`;
-    if (e.moneh === 'yereim') return `סימן ${hebNumG(e.num)}`;
+    if (e.moneh === 'yereim' || e.moneh === 'charedim') return `סימן ${hebNumG(e.num)}`;
+    if (e.moneh === 'albargeloni' || e.moneh === 'eliyahu') return `בית ${hebNumG(e.num)}`;
     if (e.moneh === 'rasag' && e.group >= 2) return `${e.group === 2 ? 'עונש' : 'פרשה'} ${hebNumG(e.num)}`;
     if (e.moneh === 'bahag') return `${e.kind === 'A' ? 'עשה' : 'ל״ת'} ${hebNumG(e.num)}`;
     return `${e.kind === 'A' ? 'עשה' : 'ל״ת'} ${hebNumG(e.num)}`;
@@ -338,10 +361,22 @@
       return { title: 'ספר יראים', hints: ['מצוות', 'הלכה'], section: null, item: { prefix: ['סימן', 'מצוה'], num: e.num },
         label: `ספר יראים, ${hebNumG(e.num)}` };
     }
+    if (e.moneh === 'charedim') {
+      const [section, chapter] = CHAREDIM_PLACE[e.group];
+      return { title: 'ספר חרדים', hints: ['מצוות', 'הלכה', 'מוסר'], section, item: { prefix: 'פרק', num: chapter }, search: firstWords(e.quote, 3),
+        label: `ספר חרדים, ${section} פרק ${hebNumG(chapter)}` };
+    }
+    // אזהרות ר"י אלברג'לוני ור' אליהו הזקן: אין להן ספר ידוע באוצריא
     return null;
   }
 
+  /** n המילים הרצופות הראשונות שאין בהן ראשי תיבות וגרש, כדי שהחיפוש ימצאן כלשונן בספר. */
   function firstWords(s, n) {
+    const words = String(s || '').split(/\s+/).filter(Boolean);
+    for (let i = 0; i + n <= words.length; i++) {
+      const run = words.slice(i, i + n);
+      if (!run.some((w) => /["״'׳]/.test(w))) return norm(run.join(' '));
+    }
     return norm(s).split(' ').slice(0, n).join(' ');
   }
 
