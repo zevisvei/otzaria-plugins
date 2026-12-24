@@ -93,7 +93,26 @@
       about: 'הסמ״ג חילק ספרו ללאוין ועשין, וברוב המצוות הלך בשיטת הרמב״ם, ובמקצתן חולק עליו.' },
     { key: 'bahag', name: 'בה״ג', full: 'הלכות גדולות',
       about: 'בעל הלכות גדולות הוא הראשון שמנה את המצוות, בהקדמת ספרו. סידר תחילה את העונשים — „אלו הן הנסקלין” וכו׳ — ואחר כך לאוין ועשין שעל היחיד, ולבסוף פרשיות המסורות לציבור. החלוקה למצוות כפי שחילק הרב אברהם שמעון טרויב.' },
+    { key: 'rasag', name: 'רס״ג', full: 'ספר המצוות לרב סעדיה גאון',
+      about: 'רב סעדיה גאון חיבר את מניינו בחרוזים, בלשון קצרה ובמליצה: מצוות עשה, מצוות לא תעשה, עונשים, ופרשיות המסורות לציבור — ובסך הכל תרי״ג. כנגד כל מצוה מובאת לשונו; השיוך למצוות שבשאר המניינים הוא לפי העניין והפסוק.' },
+    { key: 'rakia', name: 'רשב״ג', full: 'אזהרות רשב״ג, כמניין התשב״ץ בזוהר הרקיע',
+      about: 'רבי שלמה אבן גבירול כלל את המצוות באזהרותיו, ורבי שמעון בן צמח דוראן (התשב״ץ) פירשן בספר זוהר הרקיע, וסידר בראשו את מניין המצוות לדעת המחבר, על סדר האזהרות.' },
+    { key: 'smak', name: 'סמ״ק', full: 'ספר מצוות קטן לרבנו יצחק מקורביל', partial: true,
+      about: 'הסמ״ק הביא רק מצוות הנוהגות בזמן הזה, ובהן גם מצוות מדברי סופרים, וחילקן לשבעת ימי השבוע. אין זה מניין של תרי״ג; על כן מה שלא הביא אינו מחלוקת.' },
+    { key: 'yereim', name: 'יראים', full: 'ספר יראים לרבנו אליעזר ממיץ', partial: true,
+      about: 'ספר יראים סידר את המצוות בשבעה עמודים, ולעיתים כלל כמה מצוות בסימן אחד. בספרו תס״ד סימנים, ולא תרי״ג; על כן מה שלא הביא אינו בהכרח מחלוקת.' },
   ];
+  /** מונים שמניינם שלם; רק ביניהם נבחנת מחלוקת. */
+  const FULL_MONIM = MONIM.filter((m) => !m.partial);
+  const GROUPS = {
+    rasag: ['מצוות עשה', 'מצוות לא תעשה', 'עונשים', 'פרשיות המסורות לציבור'],
+    rakia: ['מצוות עשה', 'מצוות לא תעשה'],
+    smak: ['יום ראשון — מצוות התלויות בלב, באוזן ובעין', 'יום שני — מצוות התלויות בגוף', 'יום שלישי — מצוות התלויות בפה',
+      'יום רביעי — מצוות התלויות ביד, ונישואין', 'יום חמישי — אכילה ודינים', 'יום שישי — ממון', 'יום שביעי — שבת ומילה'],
+    yereim: ['עמוד א — עריות', 'עמוד ב — אכילות', 'עמוד ג — איסורי הנאה', 'עמוד ד — איסורי ממון',
+      'עמוד ה — איסורים שאדם עושה בהם רע לשמים ולבריות', 'עמוד ו — איסורים שאדם נעשה בהם רע לשמים',
+      'עמוד ז — איסורים שאינו נעשה בהם רע לבריות'],
+  };
   const MONEH = Object.fromEntries(MONIM.map((m) => [m.key, m]));
 
   /** בונה את כל הרשימות מנתוני data.js. */
@@ -102,12 +121,13 @@
     for (const [id, name, kind] of D.mitzvot) mitzvot.set(id, { id, name, kind, by: {} });
     const lists = {};
     const add = (key, e) => {
-      const m = mitzvot.get(e.mid);
-      if (!m) return;
-      e.kind = m.kind;
-      if (!e.title) e.title = m.name;
+      e.mids = e.mids || [e.mid];
+      const ms = e.mids.map((id) => mitzvot.get(id)).filter(Boolean);
+      if (!ms.length) return;
+      if (!e.kind) e.kind = ms[0].kind;
+      if (!e.title) e.title = ms[0].name;
       lists[key].push(e);
-      (m.by[key] = m.by[key] || []).push(e);
+      for (const m of ms) (m.by[key] = m.by[key] || []).push(e);
     };
     lists.rambam = [];
     for (const [mid, num, src, type, pun, note, mtBook, mtChapter, ketzar] of D.rambam) {
@@ -123,8 +143,17 @@
     for (const [mid, num, title, src] of D.semag) add('semag', { moneh: 'semag', mid, num, title, src });
     lists.bahag = [];
     for (const [mid, num, cat, title] of D.bahag) add('bahag', { moneh: 'bahag', mid, num, cat, title });
+    for (const key of Object.keys(GROUPS)) {
+      lists[key] = [];
+      for (const [mids, num, group, title, src, quote] of D[key] || []) {
+        // בעשין ובלאוין — לפי המונה; בשאר הקבוצות — לפי המצוה
+        const kind = (key === 'rasag' || key === 'rakia') && group < 2 ? 'AL'[group] : null;
+        add(key, { moneh: key, mid: mids[0], mids, num, group, title, src, quote, kind });
+      }
+    }
     // הסמ"ג פותח בלאוין
     lists.semag.sort((a, b) => (a.kind === b.kind ? a.num - b.num : a.kind === 'L' ? -1 : 1));
+    for (const l of Object.values(lists)) l.forEach((e, i) => { e.idx = i; });
     return { books: D.books, mitzvot, lists };
   }
 
@@ -142,6 +171,7 @@
       return out;
     };
     if (key === 'chinuch') return by((e) => e.book, (b) => `חומש ${index.books[b]}`);
+    if (GROUPS[key]) return by((e) => e.group, (g) => GROUPS[key][g]);
     if (key === 'bahag') return by((e) => e.cat, (c) => BAHAG_GROUPS[c] || '');
     return by((e) => e.kind, (k) => (k === 'A' ? 'מצוות עשה' : 'מצוות לא תעשה'));
   }
@@ -150,7 +180,9 @@
 
   /** כינוי המצוה אצל המונה: "עשה ג", "מצוה תיח", "ל״ת שסה". */
   function entryLabel(e) {
-    if (e.moneh === 'chinuch') return `מצוה ${hebNumG(e.num)}`;
+    if (e.moneh === 'chinuch' || e.moneh === 'smak') return `מצוה ${hebNumG(e.num)}`;
+    if (e.moneh === 'yereim') return `סימן ${hebNumG(e.num)}`;
+    if (e.moneh === 'rasag' && e.group >= 2) return `${e.group === 2 ? 'עונש' : 'פרשה'} ${hebNumG(e.num)}`;
     if (e.moneh === 'bahag') return `${e.kind === 'A' ? 'עשה' : 'ל״ת'} ${hebNumG(e.num)}`;
     return `${e.kind === 'A' ? 'עשה' : 'ל״ת'} ${hebNumG(e.num)}`;
   }
@@ -214,23 +246,27 @@
 
   /** השוואה בין שני מונים: מה שמנה זה ולא זה, ומה ששניהם מודים בו. */
   function compare(index, a, b) {
-    const setB = new Set(index.lists[b].map((e) => e.mid));
-    const setA = new Set(index.lists[a].map((e) => e.mid));
+    // רשומה הכוללת כמה מצוות נחשבת משותפת אם אחת מהן נמנתה גם אצל חברו
+    const setB = new Set(index.lists[b].flatMap((e) => e.mids));
+    const setA = new Set(index.lists[a].flatMap((e) => e.mids));
+    const inB = (e) => e.mids.some((id) => setB.has(id));
+    const inA = (e) => e.mids.some((id) => setA.has(id));
     return {
-      onlyA: index.lists[a].filter((e) => !setB.has(e.mid)),
-      both: index.lists[a].filter((e) => setB.has(e.mid)),
-      onlyB: index.lists[b].filter((e) => !setA.has(e.mid)),
+      onlyA: index.lists[a].filter((e) => !inB(e)),
+      both: index.lists[a].filter(inB),
+      onlyB: index.lists[b].filter((e) => !inA(e)),
+      bothB: index.lists[b].filter(inA),
     };
   }
 
-  /** כל המצוות שבכל המניינים, לפי מספר המונים. filter: 'all' | 'machloket' | 'agreed' */
+  /** כל המצוות שבכל המניינים, לפי מספר המונים (מחלוקת — בין המניינים השלמים בלבד). filter: 'all' | 'machloket' | 'agreed' */
   function allMitzvot(index, filter) {
     const out = [];
     for (const m of index.mitzvot.values()) {
-      const n = Object.keys(m.by).length;
-      if (!n) continue;
-      if (filter === 'machloket' && n === MONIM.length) continue;
-      if (filter === 'agreed' && n !== MONIM.length) continue;
+      if (!Object.keys(m.by).length) continue;
+      const agreed = FULL_MONIM.every((mo) => m.by[mo.key]);
+      if (filter === 'machloket' && agreed) continue;
+      if (filter === 'agreed' && !agreed) continue;
       out.push(m);
     }
     return out;
@@ -279,6 +315,29 @@
       return { title: 'הלכות גדולות', hints: ['הלכה'], section: null, heading: 'הקדמה', search: firstWords(e.title, 3),
         label: 'הלכות גדולות, הקדמה' };
     }
+    if (e.moneh === 'rasag') {
+      // הכותרות בספר הן לקבוצות בלבד; המצוה עצמה מודגשת בחיפוש
+      const heading = ['מצות עשה', 'מצות לא תעשה', 'עונשים', 'פרשיות ציבור'][e.group];
+      return { title: 'ספר המצוות לרס"ג', hints: ['מצוות', 'הלכה'], section: null, heading, search: firstWords(e.quote, 3),
+        label: `ספר המצוות לרס״ג, ${heading}` };
+    }
+    if (e.moneh === 'rakia') {
+      return { title: 'זוהר הרקיע', hints: ['מצוות', 'הלכה'], section: 'מניין המצוות', heading: GROUPS.rakia[e.group],
+        search: firstWords(e.title, 3), label: `זוהר הרקיע, מניין המצוות, ${GROUPS.rakia[e.group]}` };
+    }
+    if (e.moneh === 'smak') {
+      // סימנים רצ"ה–ש"כ נמנו ברמזים בלבד, ואין להם סימן בגוף הספר
+      if (e.num > 294) {
+        return { title: 'ספר מצוות קטן', hints: ['מצוות', 'הלכה'], section: null, heading: 'רמזים', search: firstWords(e.title, 3),
+          label: 'ספר מצוות קטן, רמזים' };
+      }
+      return { title: 'ספר מצוות קטן', hints: ['מצוות', 'הלכה'], section: null, item: { prefix: ['סימן', 'מצוה'], num: e.num },
+        label: `ספר מצוות קטן, ${hebNumG(e.num)}` };
+    }
+    if (e.moneh === 'yereim') {
+      return { title: 'ספר יראים', hints: ['מצוות', 'הלכה'], section: null, item: { prefix: ['סימן', 'מצוה'], num: e.num },
+        label: `ספר יראים, ${hebNumG(e.num)}` };
+    }
     return null;
   }
 
@@ -320,11 +379,13 @@
    * הקטע (section) נמשך עד הכותרת הבאה שרמתה כרמתו או גבוהה ממנה.
    */
   function findInToc(flat, target) {
-    if (target.heading) {
-      const h = flat.find((x) => norm(x.text) === norm(target.heading));
+    const isHeading = (x) => norm(x.text) === norm(target.heading);
+    if (target.heading && !target.section) {
+      const h = flat.find(isHeading);
       return h ? h.index : null;
     }
-    if (!target.item) return null;
+    if (!target.item && !target.heading) return null;
+    const prefixes = target.item ? [].concat(target.item.prefix).map(norm) : [];
     const isSection = (t) => norm(t) === norm(target.section);
     let depth = target.section ? null : -1;
     for (const x of flat) {
@@ -336,15 +397,19 @@
         depth = isSection(x.text) ? x.depth : null;
         continue;
       }
+      if (target.heading) {
+        if (isHeading(x)) return x.index;
+        continue;
+      }
       const p = parseNumbered(x.text);
-      if (p && p.num === target.item.num && p.prefix === norm(target.item.prefix)) return x.index;
+      if (p && p.num === target.item.num && prefixes.includes(p.prefix)) return x.index;
     }
     return null;
   }
 
   return {
     hebNum, hebNumG, hebValue, norm, parseNumbered,
-    MONIM, MONEH, BAHAG_GROUPS, buildIndex, groupsOf, entryLabel, entryTags, filtersOf, kindName,
+    MONIM, MONEH, FULL_MONIM, BAHAG_GROUPS, buildIndex, groupsOf, entryLabel, entryTags, filtersOf, kindName,
     verseText, whoCounts, compare, allMitzvot, matches,
     openTarget, verseTarget, mishnehTorahTarget, findChapter, flattenToc, findInToc,
   };

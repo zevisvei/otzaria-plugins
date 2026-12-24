@@ -61,13 +61,52 @@ test('השוואה', () => {
   assert.strictEqual(mach.length + agreed.length, all.length);
 });
 
+test('השיטות הנוספות', () => {
+  const size = (k) => I.lists[k].length;
+  assert.deepStrictEqual(['rasag', 'rakia', 'smak', 'yereim'].map(size), [613, 613, 320, 464]);
+  assert.deepStrictEqual(C.groupsOf(I, 'rasag').map((g) => g.items.length), [200, 277, 71, 65]);
+  assert.deepStrictEqual(C.groupsOf(I, 'rakia').map((g) => g.items.length), [248, 365]);
+  assert.strictEqual(C.groupsOf(I, 'smak').length, 7);
+  assert.strictEqual(C.groupsOf(I, 'yereim').length, 7);
+  for (const k of Object.keys(I.lists)) {
+    I.lists[k].forEach((e, i) => {
+      assert.strictEqual(e.idx, i);
+      for (const id of e.mids) assert.ok(I.mitzvot.get(id).by[k].includes(e), `${k} ${e.num}: ${id}`);
+      if (e.src) assert.ok(C.verseText(I.books, e.src), `${k} ${e.num}`);
+    });
+  }
+  // בלי מצוה שאין לה אף מונה מבין החדשות
+  for (const m of I.mitzvot.values()) if (m.id > 2000) assert.ok(Object.keys(m.by).length, m.name);
+  // ספר שאינו מניין שלם אינו מכריע אם המצוה במחלוקת
+  const agreed = C.allMitzvot(I, 'agreed');
+  assert.ok(agreed.length > 200, agreed.length);
+  assert.ok(agreed.some((m) => !m.by.smak));
+  assert.ok(agreed.every((m) => C.FULL_MONIM.every((mo) => m.by[mo.key])));
+  const r = C.compare(I, 'yereim', 'rambam');
+  assert.strictEqual(r.onlyA.length + r.both.length, 464);
+});
+
+test('מקורות הסמ"ג והחינוך כלשונם', () => {
+  const v = (e) => C.verseText(I.books, e.src);
+  const semag = (kind, num) => I.lists.semag.find((e) => e.kind === kind && e.num === num);
+  const chin = (num) => I.lists.chinuch.find((e) => e.num === num);
+  assert.strictEqual(v(semag('L', 85)), 'ויקרא י״ט, כ״ט');
+  assert.strictEqual(v(semag('A', 28)), 'ויקרא י״ב, ג׳');
+  assert.strictEqual(v(semag('A', 198)), 'במדבר כ״ח, י״ט');
+  assert.strictEqual(v(chin(22)), 'שמות י״ג, י״ג');
+  assert.strictEqual(v(chin(365)), 'במדבר ה׳, י״ב');
+  assert.strictEqual(v(chin(395)), 'במדבר י״ח, כ״ד');
+});
+
 test('חיפוש', () => {
   assert.ok(C.matches('שמע', 'מצות קריאת שמע'));
   assert.ok(C.matches('קריאת  שמע', 'מצות קְרִיאַת שמע'));
   assert.ok(!C.matches('תפילין', 'מצות קריאת שמע'));
 });
 
-const tocs = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'tocs.json'), 'utf8'));
+// sefaria_tocs.json: ארבעת הספרים שכותרותיהם לא נמצאו ב-otzaria-library; משוער לפי מבנה הספר בספריא
+const fixture = (n) => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', n), 'utf8'));
+const tocs = Object.assign(fixture('tocs.json'), fixture('sefaria_tocs.json'));
 const flat = Object.fromEntries(Object.entries(tocs).map(([k, v]) => [C.norm(k), C.flattenToc(v)]));
 
 test('כל מצוה נמצאת במקומה בספר המונה', () => {

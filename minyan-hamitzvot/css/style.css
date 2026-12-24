@@ -32,7 +32,7 @@
 }
 .link:hover { text-decoration-color: currentColor; }
 
-.who { display: inline-flex; gap: 2px; margin-inline-start: auto; }
+.who { display: inline-flex; flex-wrap: wrap; gap: 2px; margin-inline-start: auto; }
 .who-b {
   font: inherit; font-size: 0.72rem; line-height: 1.6; padding: 0 0.45rem;
   border-radius: var(--radius-pill); border: 1px solid transparent;
@@ -41,6 +41,7 @@
 .who-b.yes:hover { border-color: var(--color-primary); }
 .who-b.yes.cur { background: var(--color-primary); color: var(--color-on-primary); }
 .who-b.no { color: var(--color-outline); border-color: var(--color-outline-variant); text-decoration: line-through; text-decoration-color: var(--color-outline-variant); }
+.who-b.absent { color: var(--color-outline); }
 
 .only .group-title { color: var(--color-primary); }
 

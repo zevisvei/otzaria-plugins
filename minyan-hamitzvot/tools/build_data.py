@@ -4,6 +4,8 @@
 המסד נלקח מהענף המתוקן (https://github.com/repwolfe/613/pull/53).
 tools/rambam_extra.json מוסיף לכל מצוה ברמב"ם: [מין, מספר בספר המצוות, הלכות במשנה תורה, פרק,
 מספרה בספר המצות הקצר של החפץ חיים או 0].
+tools/shitot.json מוסיף ארבעה מונים שאינם במסד: רס"ג, אזהרות רשב"ג, סמ"ק ויראים. כל רשומה:
+[מזהי המצוות, מספר, קבוצה, כותרת, פסוק או null, לשון המונה]; ו-mitzvot — מצוות שלא היו במסד.
 
 שימוש:
     python3 tools/build_data.py [path/to/db.db]
@@ -18,7 +20,7 @@ import tempfile
 import urllib.request
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-COMMIT = '3562d8dd2f0dbfe3401fd7c33766f2cfeaf2faf2'
+COMMIT = '8536902afd23b267e7bcb3c4c2555f7cde1f78e9'
 DB_URL = f'https://raw.githubusercontent.com/zevisvei/613/{COMMIT}/db/db.db'
 
 # במאגר עשה י"ז וי"ח לפי סדר המניין שבספר המדע; התוסף פותח את ספר המצוות, ושם סדרן הפוך
@@ -84,9 +86,13 @@ def main():
 
     data = {'books': books, 'mitzvot': mitzvot, 'rambam': rambam, 'ramban': ramban,
             'chinuch': chinuch, 'semag': semag, 'bahag': bahag}
+    with open(os.path.join(ROOT, 'tools', 'shitot.json'), encoding='utf-8') as f:
+        shitot = json.load(f)
+    mitzvot += shitot.pop('mitzvot')
+    data.update(shitot)
     out = os.path.join(ROOT, 'js', 'data.js')
     with open(out, 'w', encoding='utf-8') as f:
-        f.write('// נוצר ע"י tools/build_data.py ממאגר repwolfe/613 (MIT). אין לערוך ידנית.\n')
+        f.write('// נוצר ע"י tools/build_data.py ממאגר repwolfe/613 (MIT) ומ-tools/shitot.json. אין לערוך ידנית.\n')
         f.write('window.MITZVOT_DATA = ')
         # רשומה בכל שורה: קובץ קריא לבודקים ולכלי ההשוואה
         f.write('{\n')
