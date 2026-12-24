@@ -185,5 +185,10 @@ test('ספר המצות הקצר', () => {
   assert.strictEqual(rambam('A', 188).ketzar, 77);
 });
 
+test('תיאור קצר עד 150 תווים, כדרישת החנות', () => {
+  const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+  assert.ok(m.description.length <= 150, m.description.length);
+});
+
 if (failed) { console.log(`\n${failed} בדיקות נכשלו`); process.exit(1); }
 console.log('\nכל הבדיקות עברו');
